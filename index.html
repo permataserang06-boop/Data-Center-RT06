@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DATA CENTER RT 06</title>
+    <!-- Library Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #f4f7fe; color: #1e293b; height: 100vh; overflow: hidden; display: flex; }
+        
+        /* Utility */
+        .text-green { color: #16a34a; font-weight: 600; }
+        .text-red { color: #ef4444; font-weight: 600; }
+        .d-none { display: none !important; }
+        .flex { display: flex; }
+
+        /* ================== LOGIN STYLE ================== */
+        #viewLogin { 
+            width: 100vw; height: 100vh; display: flex; justify-content: center; align-items: center; 
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+            position: absolute; top: 0; left: 0; z-index: 1000;
+        }
+        .login-card { background: white; padding: 2.5rem; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); width: 100%; max-width: 400px; text-align: center; }
+        .login-card h2 { margin-bottom: 0.5rem; color: #1e3a8a; }
+        .login-card p { color: #64748b; margin-bottom: 2rem; font-size: 0.9rem; }
+        .login-form .form-group { text-align: left; margin-bottom: 1rem; }
+        .login-btn { width: 100%; background-color: #2563eb; color: white; padding: 0.8rem; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; margin-top: 1rem; }
+        .login-btn:hover { background-color: #1d4ed8; }
+        .login-error { color: #ef4444; font-size: 0.85rem; margin-top: 1rem; display: none; }
+
+        /* ================== APP STYLE ================== */
+        #viewDashboard { width: 100%; height: 100%; display: flex; }
+        .sidebar { width: 260px; background-color: #0f172a; color: #ffffff; padding: 2rem 1.5rem; flex-shrink: 0; display: flex; flex-direction: column; }
+        .brand { font-size: 1.4rem; font-weight: 700; line-height: 1.3; margin-bottom: 3rem; color: #f3f4f6; text-transform: uppercase; }
+        .menu-list { list-style: none; flex-grow: 1; }
+        .menu-item { margin-bottom: 0.5rem; }
+        .menu-link { display: block; padding: 0.8rem 1rem; color: #94a3b8; text-decoration: none; border-radius: 8px; font-weight: 500; cursor: pointer; }
+        .menu-link.active { background-color: #2563eb; color: #ffffff; }
+        
+        .btn-logout { background: rgba(239, 68, 68, 0.1); color: #ef4444; border: 1px solid #ef4444; padding: 0.8rem; border-radius: 8px; cursor: pointer; font-weight: 600; width: 100%; transition: 0.3s; }
+        .btn-logout:hover { background: #ef4444; color: white; }
+
+        .main-content { flex-grow: 1; padding: 2rem; overflow-y: auto; background-color: #f4f7fe; }
+        .header { margin-bottom: 2rem; }
+        .header h1 { font-size: 1.8rem; font-weight: 600; }
+        .header p { color: #64748b; margin-top: 0.2rem; }
+        .input-section { background-color: #ffffff; padding: 1.5rem; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); margin-bottom: 2rem; }
+        .form-group label { display: block; font-size: 0.9rem; font-weight: 600; color: #475569; margin-bottom: 0.5rem; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; align-items: flex-end; }
+        .form-control { width: 100%; padding: 0.75rem 1rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; outline: none; }
+        .form-control:focus { border-color: #2563eb; }
+        .btn-submit { background-color: #2563eb; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 8px; cursor: pointer; font-weight: 600; height: 43px; margin-top: 1rem; width: 100%; }
+        .btn-delete { background-color: #ef4444; color: white; border: none; padding: 0.4rem 0.8rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600; }
+        .btn-excel { background-color: #16a34a; color: white; border: none; padding: 0.6rem 1.2rem; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; display: flex; align-items: center; gap: 0.5rem; }
+        
+        .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .card { background-color: #ffffff; padding: 1.5rem; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
+        .card-title { font-size: 0.9rem; color: #64748b; text-transform: uppercase; margin-bottom: 0.5rem; }
+        .card-value { font-size: 2rem; font-weight: 700; }
+        
+        .table-section { background-color: #ffffff; padding: 1.5rem; border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.03); }
+        .table-header-wrapper { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
+        .table-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .search-input { padding: 0.6rem 1rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.9rem; outline: none; width: 220px; }
+        .search-input:focus { border-color: #2563eb; }
+
+        .table-responsive { width: 100%; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; text-align: left; min-width: 800px; }
+        th { padding: 1rem; color: #64748b; font-weight: 600; border-bottom: 2px solid #f1f5f9; background-color: #f8fafc; }
+        td { padding: 1rem; border-bottom: 1px solid #f1f5f9; color: #334155; }
+        tr:hover td { background-color: #f8fafc; }
+        
+        .badge { padding: 0.35rem 0.75rem; border-radius: 50px; font-size: 0.85rem; font-weight: 600; display: inline-block; }
+        .badge-tetap { background-color: #dcfce7; color: #15803d; }
+        .badge-kontrak { background-color: #fef9c3; color: #854d0e; }
+        .badge-kategori { background-color: #e2e8f0; color: #475569; }
+        .badge-sumber { background-color: #dbeafe; color: #1e40af; }
+        .badge-warga { background-color: #f3e8ff; color: #7e22ce; border: 1px solid #d8b4fe; }
+
+        /* Dynamic Form Styling */
+        .person-box { background: #f8fafc; border: 1px solid #e2e8f0; padding: 1.5rem; border-radius: 12px; margin-bottom: 1.5rem; }
+        .person-box h3 { font-size: 1.1rem; color: #1e40af; margin-bottom: 1rem; border-bottom: 2px solid #bfdbfe; padding-bottom: 0.5rem; }
+
+        /* Nested Table & Toggle Members Styling */
+        .btn-toggle-members { background-color: #e2e8f0; border: none; padding: 0.3rem 0.6rem; border-radius: 4px; font-size: 0.75rem; font-weight: bold; color: #1e293b; cursor: pointer; margin-left: 10px; }
+        .btn-toggle-members:hover { background-color: #cbd5e1; }
+        .member-row { display: none; }
+        .member-row.show { display: table-row; }
+        .nested-table-container { padding: 1rem 1.5rem !important; background-color: #f8fafc; border-bottom: 2px solid #e2e8f0; }
+        .nested-table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.05); margin-bottom: 1rem; }
+        .nested-table th { background-color: #cbd5e1; color: #334155; padding: 0.6rem; font-size: 0.85rem; }
+        .nested-table td { padding: 0.6rem; font-size: 0.85rem; border-bottom: 1px solid #e2e8f0; }
+
+        /* CCTV Layout Style */
+        .cctv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; }
+        .cctv-card { background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.03); border: 1px solid #e2e8f0; }
+        .cctv-screen { width: 100%; height: 220px; background: #000; position: relative; display: flex; align-items: center; justify-content: center; color: #fff; }
+        .cctv-screen iframe { width: 100%; height: 100%; border: none; }
+        .cctv-live-tag { position: absolute; top: 10px; left: 10px; background: rgba(239, 68, 68, 0.9); color: white; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: bold; display: flex; align-items: center; gap: 4px; }
+        .cctv-live-dot { width: 8px; height: 8px; background: white; border-radius: 50%; animation: blink 1s infinite; }
+        .cctv-info { padding: 1rem; }
+        .cctv-info h3 { font-size: 1rem; margin-bottom: 0.2rem; }
+        .cctv-info p { font-size: 0.85rem; color: #64748b; }
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+    <!-- ============================== HALAMAN LOGIN ============================== -->
+    <div id="viewLogin">
+        <div class="login-card">
+            <h2>Data Center RT 06</h2>
+            <p>Silakan login untuk masuk ke sistem.</p>
+            <div class="login-form">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="loginEmail" class="form-control" placeholder="Masukkan email">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="loginPassword" class="form-control" placeholder="Masukkan password">
+                </div>
+                <button class="login-btn" id="btnLogin">Masuk</button>
+                <div class="login-error" id="loginError">Email atau password salah!</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================== APLIKASI UTAMA ============================== -->
+    <div id="viewDashboard" class="d-none">
+        <aside class="sidebar">
+            <div class="brand">DATA CENTER<br>WARGA RT 06</div>
+            <ul class="menu-list">
+                <li class="menu-item"><a id="navWarga" class="menu-link active">👥 Data Warga</a></li>
+                <li class="menu-item"><a id="navCashflow" class="menu-link">💰 Cashflow RT</a></li>
+                <li class="menu-item"><a id="navCctv" class="menu-link">📷 CCTV Warga</a></li>
+            </ul>
+            <button class="btn-logout" id="btnLogout">🚪 Keluar (Logout)</button>
+        </aside>
+
+        <main class="main-content">
+            <header class="header">
+                <h1 id="userGreeting">Selamat Datang</h1>
+                <p id="userRoleInfo">Portal Informasi & Transparansi Lingkungan RT.</p>
+            </header>
+
+            <!-- ============================== VIEW: DATA WARGA ============================== -->
+            <div id="appWarga">
+                <section class="input-section admin-only" id="formWargaSection">
+                    <h2 style="margin-bottom: 1.5rem; color: #1e293b;">Input Data Warga (Berdasarkan KTP & KK)</h2>
+                    <div class="person-box">
+                        <h3>Informasi Kartu Keluarga</h3>
+                        <div class="form-grid">
+                            <div><label>No. Kartu Keluarga (KK)</label><input type="text" id="wNoKK" class="form-control" placeholder="No. KK"></div>
+                            <div><label>Status Hunian</label>
+                                <select id="wStatus" class="form-control">
+                                    <option value="Tetap">Warga Tetap</option>
+                                    <option value="Kontrak">Kontrak / Sewa</option>
+                                </select>
+                            </div>
+                            <div><label>Jumlah Anggota (Jiwa)</label><input type="number" id="wJumlah" class="form-control" value="1" min="1"></div>
+                        </div>
+                    </div>
+                    <div id="dynamicMembersContainer"></div>
+                    <button class="btn-submit" id="addWargaBtn">Simpan Data Keluarga</button>
+                </section>
+
+                <section class="card-grid">
+                    <div class="card"><div class="card-title">Total Kepala Keluarga</div><div class="card-value" id="totalKkDisplay">0 KK</div></div>
+                    <div class="card"><div class="card-title">Total Jiwa Warga</div><div class="card-value" id="totalJiwaDisplay">0 Jiwa</div></div>
+                </section>
+
+                <section class="table-section">
+                    <div class="table-header-wrapper">
+                        <h2 class="section-title">Direktori Kependudukan RT</h2>
+                        <div class="table-actions">
+                            <input type="text" id="searchWargaInput" class="search-input" placeholder="🔍 Cari nama / alamat...">
+                            <button class="btn-excel admin-only" id="downloadExcelWargaBtn">📊 Download Rekap</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table id="wargaTable">
+                            <thead>
+                                <tr>
+                                    <th>No</th>
+                                    <th>No. KK</th>
+                                    <th>NIK Kepala Keluarga</th>
+                                    <th>Nama Kepala Keluarga</th>
+                                    <th>Alamat</th>
+                                    <th>Total Jiwa</th>
+                                    <th>Status</th>
+                                    <th class="admin-only-th">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBodyWarga"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ============================== VIEW: CASHFLOW RT ============================== -->
+            <div id="appCashflow" class="d-none">
+                <section class="input-section admin-only" id="formCashflowSection">
+                    <h2 style="margin-bottom: 1.5rem; color: #1e293b;">Input Kas Masuk & Keluar RT</h2>
+                    <div class="form-group">
+                        <div class="form-grid">
+                            <div><label>Tanggal</label><input type="date" id="cfTanggal" class="form-control"></div>
+                            <div><label>Tipe</label>
+                                <select id="cfTipe" class="form-control">
+                                    <option value="Pemasukan">Pemasukan (Iuran)</option>
+                                    <option value="Pengeluaran" selected>Pengeluaran</option>
+                                </select>
+                            </div>
+                            <div><label>Kategori</label><select id="cfKategori" class="form-control"><option value="">- Pilih Kategori -</option></select></div>
+                            
+                            <div id="wargaSelectGroup" class="d-none">
+                                <label>Pilih Warga</label>
+                                <select id="cfWargaTerkait" class="form-control">
+                                    <option value="">- Pilih Kepala Keluarga -</option>
+                                </select>
+                            </div>
+
+                            <div><label>Sumber / Kas</label><select id="cfSumber" class="form-control"><option value="">- Pilih Sumber -</option></select></div>
+                            <div><label>Keterangan / Bulan</label><input type="text" id="cfKeterangan" class="form-control" placeholder="Cth: Iuran Bulan Juli"></div>
+                            <div><label>Nominal (Rp)</label><input type="number" id="cfNominal" class="form-control" placeholder="Contoh: 50000"></div>
+                        </div>
+                        <button class="btn-submit" id="addCashflowBtn">Catat Kas Transaksi</button>
+                    </div>
+                </section>
+
+                <section class="card-grid">
+                    <div class="card"><div class="card-title">Saldo Kas RT</div><div class="card-value" id="saldoDisplay">Rp 0</div></div>
+                    <div class="card"><div class="card-title">Total Pemasukan</div><div class="card-value text-green" id="pemasukanDisplay">Rp 0</div></div>
+                    <div class="card"><div class="card-title">Total Pengeluaran</div><div class="card-value text-red" id="pengeluaranDisplay">Rp 0</div></div>
+                </section>
+
+                <section class="table-section">
+                    <div class="table-header-wrapper">
+                        <h2 class="section-title">Transparansi Keuangan Kas RT</h2>
+                        <div class="table-actions">
+                            <input type="text" id="searchCashflowInput" class="search-input" placeholder="🔍 Cari keterangan/warga...">
+                            <button class="btn-excel" id="downloadExcelCfBtn">📊 Download Laporan</button>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table id="cashflowTable">
+                            <thead>
+                                <tr>
+                                    <th>No</th>
+                                    <th>Tanggal</th>
+                                    <th>Tipe</th>
+                                    <th>Kategori</th>
+                                    <th>Warga Terkait</th>
+                                    <th>Sumber Kas</th>
+                                    <th>Keterangan</th>
+                                    <th>Nominal</th>
+                                    <th class="admin-only-th">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBodyCf"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ============================== VIEW: CCTV WARGA ============================== -->
+            <div id="appCctv" class="d-none">
+                <div class="header" style="margin-bottom: 1.5rem;">
+                    <h2>Pemantauan CCTV Lingkungan RT</h2>
+                    <p>Live streaming realtime area strategis gerbang dan pos ronda.</p>
+                </div>
+                <div class="cctv-grid">
+                    <div class="cctv-card">
+                        <div class="cctv-screen" id="cctvBox1">
+                            <div class="cctv-live-tag"><div class="cctv-live-dot"></div> LIVE</div>
+                            <span style="color: #64748b;">Klik menu untuk memuat stream...</span>
+                        </div>
+                        <div class="cctv-info">
+                            <h3>CCTV 01 - Gerbang Utama RT</h3><p>Pantauan akses keluar masuk kendaraan tamu warga.</p>
+                        </div>
+                    </div>
+                    <div class="cctv-card">
+                        <div class="cctv-screen" id="cctvBox2">
+                            <div class="cctv-live-tag"><div class="cctv-live-dot"></div> LIVE</div>
+                            <span style="color: #64748b;">Klik menu untuk memuat stream...</span>
+                        </div>
+                        <div class="cctv-info">
+                            <h3>CCTV 02 - Pos Ronda / Lapangan</h3><p>Pantauan area fasilitas umum dan pos keamanan.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ============================== LOGIKA JAVASCRIPT ============================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
+        import { getFirestore, collection, doc, onSnapshot, addDoc, deleteDoc, setDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAxFv-Cp7M4c-9JRxtttS-2cIqvJLDSwlc",
+            authDomain: "data-center-rt06.firebaseapp.com",
+            projectId: "data-center-rt06",
+            storageBucket: "data-center-rt06.firebasestorage.app",
+            messagingSenderId: "108240494125",
+            appId: "1:108240494125:web:66b6005afadf89146c22a4"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const ADMIN_EMAIL = "permataserang06@gmail.com"; 
+
+        const formatRupiah = (angka) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(angka);
+
+        const maskData = (text) => {
+            const isAdmin = auth.currentUser && auth.currentUser.email === ADMIN_EMAIL;
+            if (isAdmin || !text) return text || '-';
+            return '********';
+        };
+
+        const hitungUsia = (tglLahir) => {
+            if (!tglLahir) return '-';
+            const tahunLahir = new Date(tglLahir).getFullYear();
+            const tahunSekarang = new Date().getFullYear();
+            const usia = tahunSekarang - tahunLahir;
+            return isNaN(usia) ? '-' : `${usia} Tahun`;
+        };
+
+        // ============================== LOGIKA LOGIN ==============================
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                document.getElementById('viewLogin').classList.add('d-none');
+                document.getElementById('viewDashboard').classList.remove('d-none');
+                const isAdmin = user.email === ADMIN_EMAIL;
+                
+                document.querySelectorAll('.admin-only').forEach(el => isAdmin ? el.classList.remove('d-none') : el.classList.add('d-none'));
+                document.querySelectorAll('.admin-only-th').forEach(el => isAdmin ? el.classList.remove('d-none') : el.classList.add('d-none'));
+                document.getElementById('userGreeting').textContent = isAdmin ? "Selamat Datang, Admin RT" : "Selamat Datang, Warga RT 06";
+                initDataListeners();
+            } else {
+                document.getElementById('viewLogin').classList.remove('d-none');
+                document.getElementById('viewDashboard').classList.add('d-none');
+            }
+        });
+
+        document.getElementById('btnLogin').addEventListener('click', () => {
+            const btnError = document.getElementById('loginError');
+            btnError.style.display = 'none';
+
+            signInWithEmailAndPassword(auth, document.getElementById('loginEmail').value, document.getElementById('loginPassword').value)
+                .catch((error) => {
+                    btnError.textContent = "Email atau password salah / belum didaftarkan!";
+                    btnError.style.display = 'block';
+                });
+        });
+        document.getElementById('btnLogout').addEventListener('click', () => { if(confirm("Keluar dari aplikasi?")) signOut(auth); });
+
+        // ============================== NAVIGASI TAB MENU ==============================
+        const navWarga = document.getElementById('navWarga'), navCashflow = document.getElementById('navCashflow'), navCctv = document.getElementById('navCctv');
+        const appWarga = document.getElementById('appWarga'), appCashflow = document.getElementById('appCashflow'), appCctv = document.getElementById('appCctv');
+
+        function switchTab(activeNav, activeApp) {
+            [navWarga, navCashflow, navCctv].forEach(n => n.classList.remove('active'));
+            [appWarga, appCashflow, appCctv].forEach(a => a.classList.add('d-none'));
+            activeNav.classList.add('active'); activeApp.classList.remove('d-none');
+        }
+
+        navWarga.addEventListener('click', () => switchTab(navWarga, appWarga));
+        navCashflow.addEventListener('click', () => switchTab(navCashflow, appCashflow));
+        
+        let cctvLoaded = false;
+        navCctv.addEventListener('click', () => {
+            switchTab(navCctv, appCctv);
+            if (!cctvLoaded) { loadRealtimeCctv(); cctvLoaded = true; }
+        });
+
+        function loadRealtimeCctv() {
+            document.getElementById('cctvBox1').innerHTML = `<div class="cctv-live-tag"><div class="cctv-live-dot"></div> LIVE</div><iframe src="https://www.youtube.com/embed/jfKfPfyJRdk?autoplay=1&mute=1" allow="autoplay"></iframe>`;
+            document.getElementById('cctvBox2').innerHTML = `<div class="cctv-live-tag"><div class="cctv-live-dot"></div> LIVE</div><iframe src="https://www.youtube.com/embed/5qap5aO4i9A?autoplay=1&mute=1" allow="autoplay"></iframe>`;
+        }
+
+        // ============================== LOGIKA DINAMIS FORM KTP ==============================
+        const createPersonForm = (title, index) => `
+            <div class="person-box member-data" data-index="${index}">
+                <h3>${title}</h3>
+                <div class="form-grid">
+                    <div><label>NIK</label><input type="text" class="form-control p-nik" placeholder="NIK 16 Digit"></div>
+                    <div><label>Nama Lengkap</label><input type="text" class="form-control p-nama" placeholder="Nama Sesuai KTP"></div>
+                    <div><label>Tempat Lahir</label><input type="text" class="form-control p-tempat-lahir" placeholder="Tempat Lahir"></div>
+                    <div><label>Tanggal Lahir</label><input type="date" class="form-control p-tgl-lahir"></div>
+                    <div><label>Golongan Darah</label><select class="form-control p-gol-darah"><option value="-">-</option><option value="A">A</option><option value="B">B</option><option value="AB">AB</option><option value="O">O</option></select></div>
+                    <div><label>Alamat Lengkap</label><input type="text" class="form-control p-alamat" placeholder="Nama Jalan / Blok"></div>
+                    <div><label>RT/RW</label><input type="text" class="form-control p-rtrw" placeholder="006/001"></div>
+                    <div><label>Kel/Desa</label><input type="text" class="form-control p-kelurahan" placeholder="Kelurahan"></div>
+                    <div><label>Kecamatan</label><input type="text" class="form-control p-kecamatan" placeholder="Kecamatan"></div>
+                    <div><label>Agama</label><select class="form-control p-agama"><option value="Islam">Islam</option><option value="Kristen">Kristen</option><option value="Katolik">Katolik</option><option value="Hindu">Hindu</option><option value="Buddha">Buddha</option><option value="Konghucu">Konghucu</option></select></div>
+                    <div><label>Status Perkawinan</label><select class="form-control p-status-kawin"><option value="Belum Kawin">Belum Kawin</option><option value="Kawin">Kawin</option><option value="Cerai Hidup">Cerai Hidup</option><option value="Cerai Mati">Cerai Mati</option></select></div>
+                    <div><label>Pekerjaan</label><input type="text" class="form-control p-pekerjaan" placeholder="Pekerjaan"></div>
+                    <div><label>Kewarganegaraan</label><select class="form-control p-wn"><option value="WNI">WNI</option><option value="WNA">WNA</option></select></div>
+                    <div><label>Masa Berlaku</label><input type="text" class="form-control p-masa-berlaku" value="Seumur Hidup"></div>
+                </div>
+            </div>
+        `;
+
+        const renderFormAnggota = () => {
+            const jumlah = parseInt(document.getElementById('wJumlah').value) || 1;
+            const container = document.getElementById('dynamicMembersContainer');
+            container.innerHTML = createPersonForm('Data Kepala Keluarga (KTP)', 0);
+            for (let i = 1; i < jumlah; i++) container.innerHTML += createPersonForm(`Data Anggota Keluarga ${i} (KTP)`, i);
+        };
+        renderFormAnggota(); document.getElementById('wJumlah').addEventListener('input', renderFormAnggota);
+
+        document.getElementById('addWargaBtn').addEventListener('click', async () => {
+            const noKk = document.getElementById('wNoKK').value.trim();
+            const statusHunian = document.getElementById('wStatus').value;
+            const jumlahJiwa = document.getElementById('wJumlah').value;
+            if (!noKk) return alert('Mohon isi Nomor Kartu Keluarga (KK)!');
+
+            const allMembersData = []; let isFormValid = true;
+            document.querySelectorAll('.member-data').forEach(box => {
+                const personData = {
+                    nik: box.querySelector('.p-nik').value.trim(), nama: box.querySelector('.p-nama').value.trim(),
+                    tempatLahir: box.querySelector('.p-tempat-lahir').value.trim(), tglLahir: box.querySelector('.p-tgl-lahir').value,
+                    golDarah: box.querySelector('.p-gol-darah').value, alamat: box.querySelector('.p-alamat').value.trim(),
+                    rtrw: box.querySelector('.p-rtrw').value.trim(), kelurahan: box.querySelector('.p-kelurahan').value.trim(),
+                    kecamatan: box.querySelector('.p-kecamatan').value.trim(), agama: box.querySelector('.p-agama').value,
+                    statusKawin: box.querySelector('.p-status-kawin').value, pekerjaan: box.querySelector('.p-pekerjaan').value.trim(),
+                    kewarganegaraan: box.querySelector('.p-wn').value, masaBerlaku: box.querySelector('.p-masa-berlaku').value.trim(),
+                };
+                if(!personData.nik || !personData.nama) isFormValid = false;
+                allMembersData.push(personData);
+            });
+
+            if (!isFormValid) return alert('Pastikan NIK dan Nama Lengkap pada semua anggota sudah terisi!');
+            
+            await addDoc(collection(db, "wargaRt"), { 
+                noKk, 
+                status: statusHunian, 
+                jumlahJiwa: Number(jumlahJiwa), 
+                kepalaKeluarga: allMembersData[0], 
+                anggotaKeluarga: allMembersData.slice(1), 
+                timestamp: Date.now() 
+            });
+            alert('Data keluarga berhasil disimpan!');
+            document.getElementById('wNoKK').value = ''; document.getElementById('wJumlah').value = '1'; renderFormAnggota(); 
+        });
+
+        // ============================== STATE DATA & LISTENERS ==============================
+        let wargaData = []; let cashflowData = [];
+        let categories = ["Iuran Bulanan", "Sumbangan Warga", "Dana Sosial", "Perbaikan Fasum", "Keamanan & Kebersihan", "Lainnya"];
+        let sources = ["Kas Tunai RT", "Bank Mandiri RT", "BCA RT"];
+        let isDataInitialized = false;
+
+        function initDataListeners() {
+            if (isDataInitialized) return;
+            isDataInitialized = true;
+
+            onSnapshot(collection(db, "wargaRt"), (snapshot) => {
+                wargaData = []; let totalJiwa = 0;
+                snapshot.forEach((doc) => {
+                    const data = doc.data(); wargaData.push({ id: doc.id, ...data }); totalJiwa += Number(data.jumlahJiwa || 0);
+                });
+                wargaData.sort((a, b) => a.timestamp - b.timestamp);
+                
+                document.getElementById('totalKkDisplay').textContent = `${wargaData.length} KK`;
+                document.getElementById('totalJiwaDisplay').textContent = `${totalJiwa} Jiwa`;
+                renderWargaTable();
+                updateWargaDropdown(); 
+            });
+
+            const categoryRef = doc(db, "settings", "rtCategories");
+            onSnapshot(categoryRef, (docSnap) => {
+                if (docSnap.exists()) categories = docSnap.data().list || categories; else setDoc(categoryRef, { list: categories });
+                renderDropdownKategori();
+            });
+
+            const sourceRef = doc(db, "settings", "rtSources");
+            onSnapshot(sourceRef, (docSnap) => {
+                if (docSnap.exists()) sources = docSnap.data().list || sources; else setDoc(sourceRef, { list: sources });
+                renderDropdownSumber();
+            });
+
+            onSnapshot(collection(db, "cashflowRt"), (snapshot) => {
+                cashflowData = []; let totalPemasukan = 0; let totalPengeluaran = 0;
+                snapshot.forEach((doc) => {
+                    const data = doc.data(); cashflowData.push({ id: doc.id, ...data });
+                    if(data.tipe === 'Pemasukan') totalPemasukan += data.nominal; if(data.tipe === 'Pengeluaran') totalPengeluaran += data.nominal;
+                });
+                cashflowData.sort((a, b) => a.timestamp - b.timestamp);
+                
+                document.getElementById('pemasukanDisplay').textContent = formatRupiah(totalPemasukan);
+                document.getElementById('pengeluaranDisplay').textContent = formatRupiah(totalPengeluaran);
+                document.getElementById('saldoDisplay').textContent = formatRupiah(totalPemasukan - totalPengeluaran);
+                renderCashflowTable();
+                renderWargaTable(); 
+            });
+        }
+
+        // ============================== LOGIKA DATA WARGA DENGAN PENCARIAN ==============================
+        window.toggleMembers = (id) => {
+            const memberRow = document.getElementById(`members-${id}`);
+            const toggleBtn = document.getElementById(`btn-toggle-${id}`);
+            if (memberRow.classList.contains('show')) {
+                memberRow.classList.remove('show'); toggleBtn.textContent = toggleBtn.getAttribute('data-closed-text');
+            } else {
+                memberRow.classList.add('show'); toggleBtn.textContent = '- Tutup Detail';
+            }
+        };
+
+        window.deleteWarga = async (id) => { if (confirm('Hapus seluruh data keluarga ini?')) await deleteDoc(doc(db, "wargaRt", id)); };
+
+        function renderWargaTable() {
+            const tbody = document.getElementById('tableBodyWarga');
+            const isAdmin = auth.currentUser && auth.currentUser.email === ADMIN_EMAIL;
+            const keyword = document.getElementById('searchWargaInput').value.toLowerCase();
+            tbody.innerHTML = '';
+
+            const filteredData = wargaData.filter(item => {
+                const namaKK = item.kepalaKeluarga && item.kepalaKeluarga.nama ? item.kepalaKeluarga.nama.toLowerCase() : '';
+                const alamatKK = item.kepalaKeluarga && item.kepalaKeluarga.alamat ? item.kepalaKeluarga.alamat.toLowerCase() : '';
+                const noKk = item.noKk ? item.noKk.toLowerCase() : '';
+                return namaKK.includes(keyword) || alamatKK.includes(keyword) || noKk.includes(keyword);
+            });
+
+            if (filteredData.length === 0) return tbody.innerHTML = `<tr><td colspan="8" style="text-align: center;">Tidak ada data warga yang cocok dengan pencarian.</td></tr>`;
+            
+            filteredData.forEach((item, index) => {
+                const badgeStatus = item.status === 'Tetap' ? `<span class="badge badge-tetap">Tetap</span>` : `<span class="badge badge-kontrak">Kontrak</span>`;
+                const actionTd = isAdmin ? `<td><button class="btn-delete" onclick="window.deleteWarga('${item.id}')">Hapus</button></td>` : '';
+                const kepalaData = item.kepalaKeluarga || {}; const anggotaData = item.anggotaKeluarga || [];
+                
+                const btnText = `+ Lihat Detail & Iuran`;
+                let toggleButton = `<button class="btn-toggle-members" id="btn-toggle-${item.id}" data-closed-text="${btnText}" onclick="window.toggleMembers('${item.id}')">${btnText}</button>`;
+
+                const displayNoKk = maskData(item.noKk);
+                const displayNik = maskData(kepalaData.nik);
+                const displayAlamat = maskData(kepalaData.alamat);
+
+                tbody.innerHTML += `<tr>
+                    <td>${index + 1}</td>
+                    <td>${displayNoKk}</td>
+                    <td>${displayNik}</td>
+                    <td><strong>${kepalaData.nama || '-'}</strong> ${toggleButton}</td>
+                    <td>${displayAlamat}</td>
+                    <td>${item.jumlahJiwa} Jiwa</td>
+                    <td>${badgeStatus}</td>
+                    ${actionTd}
+                </tr>`;
+
+                const filterIuran = cashflowData.filter(cf => {
+                    if (!cf.wargaTerkait) return false;
+                    return cf.wargaTerkait.includes(item.noKk) || cf.wargaTerkait.includes(kepalaData.nama);
+                });
+
+                let iuranRows = '';
+                if (filterIuran.length > 0) {
+                    filterIuran.forEach((iuran, i) => {
+                        iuranRows += `<tr>
+                            <td>${i + 1}</td>
+                            <td>${iuran.tanggal}</td>
+                            <td><span class="badge badge-kategori">${iuran.kategori}</span></td>
+                            <td>${iuran.keterangan}</td>
+                            <td class="text-green"><strong>${formatRupiah(iuran.nominal)}</strong></td>
+                        </tr>`;
+                    });
+                } else {
+                    iuranRows = `<tr><td colspan="5" style="text-align: center; color: #94a3b8;">Belum ada riwayat pembayaran iuran.</td></tr>`;
+                }
+
+                let anggotaRows = '';
+                const tglLahirKK = kepalaData.tglLahir || '';
+                const displayTglLahirKK = maskData(tglLahirKK);
+                const usiaKK = isAdmin ? hitungUsia(tglLahirKK) : '********';
+                
+                anggotaRows += `<tr><td>1</td><td>${displayNik}</td><td><strong>${kepalaData.nama || '-'} (KK)</strong></td><td>${displayTglLahirKK} (${usiaKK})</td><td>${kepalaData.statusKawin || '-'}</td><td>${kepalaData.pekerjaan || '-'}</td></tr>`;
+
+                if (anggotaData.length > 0) {
+                    anggotaData.forEach((anggota, i) => {
+                        const memberNik = maskData(anggota.nik);
+                        const memberTglLahir = anggota.tglLahir || '';
+                        const displayTglLahir = maskData(memberTglLahir);
+                        const usiaAnggota = isAdmin ? hitungUsia(memberTglLahir) : '********';
+
+                        anggotaRows += `<tr><td>${i + 2}</td><td>${memberNik}</td><td>${anggota.nama || '-'}</td><td>${displayTglLahir} (${usiaAnggota})</td><td>${anggota.statusKawin || '-'}</td><td>${anggota.pekerjaan || '-'}</td></tr>`;
+                    });
+                }
+
+                const colspanAmmount = isAdmin ? 8 : 7;
+                tbody.innerHTML += `<tr id="members-${item.id}" class="member-row">
+                    <td colspan="${colspanAmmount}" class="nested-table-container">
+                        <div style="margin-bottom: 1rem;">
+                            <p style="font-size:0.9rem; color:#1e3a8a; font-weight:700; margin-bottom:0.5rem;">👥 Susunan Anggota Keluarga (No. KK: ${displayNoKk}):</p>
+                            <table class="nested-table">
+                                <thead><tr><th style="width: 5%;">No</th><th style="width: 25%;">NIK</th><th style="width: 25%;">Nama Lengkap</th><th style="width: 20%;">Tgl Lahir & Usia</th><th style="width: 10%;">Status Kawin</th><th style="width: 15%;">Pekerjaan</th></tr></thead>
+                                <tbody>${anggotaRows}</tbody>
+                            </table>
+                        </div>
+
+                        <div>
+                            <p style="font-size:0.9rem; color:#16a34a; font-weight:700; margin-bottom:0.5rem;">💰 Riwayat Pembayaran Iuran / Kas Warga:</p>
+                            <table class="nested-table">
+                                <thead><tr><th style="width: 5%;">No</th><th style="width: 20%;">Tanggal</th><th style="width: 25%;">Kategori</th><th style="width: 30%;">Keterangan</th><th style="width: 20%;">Nominal</th></tr></thead>
+                                <tbody>${iuranRows}</tbody>
+                            </table>
+                        </div>
+                    </td>
+                </tr>`;
+            });
+        }
+
+        document.getElementById('searchWargaInput').addEventListener('input', renderWargaTable);
+
+        // ============================== LOGIKA CASHFLOW (TANPA PENCARIAN DI DROPDOWN) ==============================
+        function updateWargaDropdown() {
+            const select = document.getElementById('cfWargaTerkait');
+            const current = select.value;
+            select.innerHTML = '<option value="">- Pilih Kepala Keluarga -</option>';
+            wargaData.forEach(warga => {
+                const nama = warga.kepalaKeluarga ? warga.kepalaKeluarga.nama : 'Tanpa Nama';
+                select.innerHTML += `<option value="${nama} (KK: ${warga.noKk})">${nama}</option>`;
+            });
+            if (current) select.value = current;
+        }
+
+        function renderDropdownKategori() {
+            const select = document.getElementById('cfKategori');
+            const current = select.value;
+            select.innerHTML = '<option value="">- Pilih Kategori -</option>';
+            categories.forEach(cat => select.innerHTML += `<option value="${cat}">${cat}</option>`);
+            select.innerHTML += `<option value="ADD_NEW" style="font-weight:bold; color:#2563eb;">+ Tambah Kategori Baru</option>`;
+            if (categories.includes(current)) select.value = current;
+            select.dispatchEvent(new Event('change'));
+        }
+
+        document.getElementById('cfKategori').addEventListener('change', async (e) => {
+            const val = e.target.value;
+            const wargaGroup = document.getElementById('wargaSelectGroup');
+            
+            if (val && val.toLowerCase().includes('iuran')) {
+                wargaGroup.classList.remove('d-none');
+            } else {
+                wargaGroup.classList.add('d-none');
+                document.getElementById('cfWargaTerkait').value = ''; 
+            }
+
+            if (val === "ADD_NEW") {
+                const newCat = prompt("Ketik nama kategori kas baru:");
+                if (newCat && newCat.trim() !== "") await setDoc(doc(db, "settings", "rtCategories"), { list: arrayUnion(newCat.trim()) }, { merge: true });
+                e.target.value = ""; 
+            }
+        });
+
+        function renderDropdownSumber() {
+            const select = document.getElementById('cfSumber'); const current = select.value;
+            select.innerHTML = '<option value="">- Pilih Sumber Kas -</option>';
+            sources.forEach(src => select.innerHTML += `<option value="${src}">${src}</option>`);
+            select.innerHTML += `<option value="ADD_NEW" style="font-weight:bold; color:#2563eb;">+ Tambah Sumber Baru</option>`;
+            if (sources.includes(current)) select.value = current;
+        }
+
+        document.getElementById('cfSumber').addEventListener('change', async (e) => {
+            if (e.target.value === "ADD_NEW") {
+                const newSrc = prompt("Ketik nama sumber kas RT baru:");
+                if (newSrc && newSrc.trim() !== "") await setDoc(doc(db, "settings", "rtSources"), { list: arrayUnion(newSrc.trim()) }, { merge: true });
+                e.target.value = ""; 
+            }
+        });
+
+        document.getElementById('addCashflowBtn').addEventListener('click', async () => {
+            const tanggal = document.getElementById('cfTanggal').value;
+            const tipe = document.getElementById('cfTipe').value;
+            const kategori = document.getElementById('cfKategori').value;
+            const sumber = document.getElementById('cfSumber').value;
+            const keterangan = document.getElementById('cfKeterangan').value.trim();
+            const nominal = document.getElementById('cfNominal').value;
+            const wargaTerkait = document.getElementById('cfWargaTerkait').value; 
+            
+            if (!tanggal || !kategori || kategori === "ADD_NEW" || !sumber || sumber === "ADD_NEW" || !keterangan || !nominal) {
+                return alert('Mohon isi semua kolom utama kas dengan benar!');
+            }
+
+            await addDoc(collection(db, "cashflowRt"), {
+                tanggal, tipe, kategori, sumber, keterangan, nominal: Number(nominal), wargaTerkait, timestamp: Date.now()
+            });
+            ['cfTanggal','cfKeterangan','cfNominal', 'cfWargaTerkait'].forEach(id => document.getElementById(id).value = '');
+        });
+
+        window.deleteCashflow = async (id) => { if (confirm('Hapus data kas ini?')) await deleteDoc(doc(db, "cashflowRt", id)); };
+
+        function renderCashflowTable() {
+            const tbody = document.getElementById('tableBodyCf');
+            const isAdmin = auth.currentUser && auth.currentUser.email === ADMIN_EMAIL;
+            const keyword = document.getElementById('searchCashflowInput').value.toLowerCase();
+            tbody.innerHTML = '';
+
+            const filteredCf = cashflowData.filter(item => {
+                const ket = item.keterangan ? item.keterangan.toLowerCase() : '';
+                const warga = item.wargaTerkait ? item.wargaTerkait.toLowerCase() : '';
+                const kat = item.kategori ? item.kategori.toLowerCase() : '';
+                return ket.includes(keyword) || warga.includes(keyword) || kat.includes(keyword);
+            });
+
+            if (filteredCf.length === 0) return tbody.innerHTML = `<tr><td colspan="9" style="text-align: center;">Tidak ada data kas yang cocok dengan pencarian.</td></tr>`;
+            
+            filteredCf.forEach((item, index) => {
+                const colorClass = item.tipe === 'Pemasukan' ? 'text-green' : 'text-red';
+                const tipeBadge = item.tipe === 'Pemasukan' ? `<span class="badge badge-tetap">Pemasukan</span>` : `<span class="badge badge-kontrak">Pengeluaran</span>`;
+                const actionTd = isAdmin ? `<td><button class="btn-delete" onclick="window.deleteCashflow('${item.id}')">Hapus</button></td>` : '';
+                
+                let displayWargaTerkait = item.wargaTerkait || "-";
+                if (!isAdmin && displayWargaTerkait !== "-") {
+                    displayWargaTerkait = displayWargaTerkait.replace(/\(KK:\s*[^)]+\)/g, "(KK: ********)");
+                }
+
+                const badgeWarga = displayWargaTerkait !== "-" ? `<span class="badge badge-warga">${displayWargaTerkait}</span>` : `<span style="color:#94a3b8; font-size:0.85rem;">-</span>`;
+
+                tbody.innerHTML += `<tr>
+                    <td>${index + 1}</td>
+                    <td>${item.tanggal}</td>
+                    <td>${tipeBadge}</td>
+                    <td><span class="badge badge-kategori">${item.kategori || "-"}</span></td>
+                    <td>${badgeWarga}</td>
+                    <td><span class="badge badge-sumber">${item.sumber || "-"}</span></td>
+                    <td><strong>${item.keterangan}</strong></td>
+                    <td class="${colorClass}">${formatRupiah(item.nominal)}</td>
+                    ${actionTd}
+                </tr>`;
+            });
+        }
+
+        document.getElementById('searchCashflowInput').addEventListener('input', renderCashflowTable);
+
+        // ============================== EXPORT EXCEL ==============================
+        document.getElementById('downloadExcelWargaBtn').addEventListener('click', () => {
+            if (wargaData.length === 0) return alert('Tidak ada data warga!');
+            const exportData = [];
+            wargaData.forEach((kk) => {
+                if (kk.kepalaKeluarga) {
+                    exportData.push({'No. KK': kk.noKk, 'Status Hunian': kk.status, 'Posisi': 'Kepala Keluarga', 'NIK': kk.kepalaKeluarga.nik, 'Nama Lengkap': kk.kepalaKeluarga.nama, 'Tempat Lahir': kk.kepalaKeluarga.tempatLahir, 'Tanggal Lahir': kk.kepalaKeluarga.tglLahir, 'Gol Darah': kk.kepalaKeluarga.golDarah, 'Alamat': kk.kepalaKeluarga.alamat, 'RT/RW': kk.kepalaKeluarga.rtrw, 'Kel/Desa': kk.kepalaKeluarga.kelurahan, 'Kecamatan': kk.kepalaKeluarga.kecamatan, 'Agama': kk.kepalaKeluarga.agama, 'Status Perkawinan': kk.kepalaKeluarga.statusKawin, 'Pekerjaan': kk.kepalaKeluarga.pekerjaan, 'Kewarganegaraan': kk.kepalaKeluarga.kewarganegaraan, 'Masa Berlaku': kk.kepalaKeluarga.masaBerlaku});
+                }
+                if (kk.anggotaKeluarga && kk.anggotaKeluarga.length > 0) {
+                    kk.anggotaKeluarga.forEach((anggota, i) => {
+                        exportData.push({'No. KK': kk.noKk, 'Status Hunian': kk.status, 'Posisi': `Anggota Keluarga ${i + 1}`, 'NIK': anggota.nik, 'Nama Lengkap': anggota.nama, 'Tempat Lahir': anggota.tempatLahir, 'Tanggal Lahir': anggota.tglLahir, 'Gol Darah': anggota.golDarah, 'Alamat': anggota.alamat, 'RT/RW': anggota.rtrw, 'Kel/Desa': anggota.kelurahan, 'Kecamatan': anggota.kecamatan, 'Agama': anggota.agama, 'Status Perkawinan': anggota.statusKawin, 'Pekerjaan': anggota.pekerjaan, 'Kewarganegaraan': anggota.kewarganegaraan, 'Masa Berlaku': anggota.masaBerlaku});
+                    });
+                }
+            });
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Rekap Detail Warga");
+            XLSX.writeFile(wb, `Laporan_Detail_KTP_Warga_RT.xlsx`);
+        });
+
+        document.getElementById('downloadExcelCfBtn').addEventListener('click', () => {
+            if (cashflowData.length === 0) return alert('Tidak ada data kas!');
+            const exportData = cashflowData.map((item, index) => ({
+                No: index + 1, Tanggal: item.tanggal, Tipe: item.tipe,
+                Kategori: item.kategori || "-", 'Warga Terkait (Iuran)': item.wargaTerkait || "-", 
+                'Sumber Kas': item.sumber || "-", Keterangan: item.keterangan, Nominal: item.nominal
+            }));
+            const ws = XLSX.utils.json_to_sheet(exportData);
+            const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Kas RT");
+            XLSX.writeFile(wb, `Laporan_Cashflow_RT.xlsx`);
+        });
+    </script>
+</body>
+</html>
